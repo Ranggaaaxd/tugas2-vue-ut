@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Bahan Ajar - UT</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app" class="container">
+        <nav>
+            <a href="stok.html" class="active">Manajemen Stok</a>
+            <a href="tracking.html">Tracking DO</a>
+        </nav>
+
+        <h1>Halaman Stok Bahan Ajar</h1>
+
+        <!-- Fitur Filter dan Sort -->
+        <div class="filter-section">
+            <h2>Filter & Urutkan Data</h2>
+            <!-- Filter 1: UT-Daerah -->
+            <div class="form-group">
+                <label for="filter-ut">Langkah 1: Pilih UT-Daerah</label>
+                <select id="filter-ut" v-model="filter.upbjj">
+                    <option value="">Semua UT-Daerah</option>
+                    <option v-for="ut in upbjjList" :value="ut">{{ ut }}</option>
+                </select>
+            </div>
+            <!-- Filter 2: Kategori (Dependent) -->
+            <div class="form-group" v-if="filter.upbjj">
+                <label for="filter-kategori">Langkah 2: Pilih Kategori di {{ filter.upbjj }}</label>
+                <select id="filter-kategori" v-model="filter.kategori">
+                    <option value="">Semua Kategori</option>
+                    <option v-for="kat in availableKategori" :value="kat">{{ kat }}</option>
+                </select>
+            </div>
+            <!-- Filter 3: Stok Kritis -->
+            <div class="form-group">
+                <input type="checkbox" id="filter-menipis" v-model="filter.kritis">
+                <label for="filter-menipis">Hanya tampilkan stok untuk di-reorder (stok < safety atau kosong)</label>
+            </div>
+            <!-- Tombol Sortir dan Reset -->
+            <button @click="sortBy('judul')">Urutkan Judul</button>
+            <button @click="sortBy('qty')">Urutkan Stok</button>
+            <button @click="sortBy('harga')">Urutkan Harga</button>
+            <button @click="resetFilters" class="reset">Reset Filter</button>
+        </div>
+
+        <!-- Tabel Daftar Stok -->
+        <h2>Daftar Stok</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Kode / Judul</th>
+                    <th>Kategori</th>
+                    <th>UT-Daerah</th>
+                    <th>Lokasi Rak</th>
+                    <th>Harga</th>
+                    <th>Jumlah Stok (Qty) - (Bisa Diedit)</th>
+                    <th>Safety Stok</th>
+                    <th>Status</th>
+                    <th>Catatan</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- v-if untuk menangani jika data kosong setelah difilter -->
+                <tr v-if="filteredStok.length === 0">
+                    <td colspan="9" style="text-align: center;">Tidak ada data yang sesuai dengan filter.</td>
+                </tr>
+                <tr v-for="item in filteredStok" :key="item.kode">
+                    <td>
+                        <strong>{{ item.kode }}</strong><br>
+                        {{ item.judul }}
+                    </td>
+                    <td>{{ item.kategori }}</td>
+                    <td>{{ item.upbjj }}</td>
+                    <td>{{ item.lokasiRak }}</td>
+                    <td>Rp {{ item.harga.toLocaleString('id-ID') }}</td>
+                    <td>
+                        <!-- Fitur Edit Stok Langsung -->
+                        <input type="number" v-model.number="item.qty" style="width: 60px;">
+                    </td>
+                    <td>{{ item.safety }}</td>
+                    <td>
+                        <span v-if="item.qty === 0" class="status-kosong">Kosong</span>
+                        <span v-else-if="item.qty < item.safety" class="status-menipis">Menipis</span>
+                        <span v-else class="status-aman">Aman</span>
+                    </td>
+                    <td v-html="item.catatanHTML"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Form Tambah Stok Baru -->
+        <div class="form-section">
+            <h2>Tambah Data Bahan Ajar Baru</h2>
+            <form @submit.prevent="addStok">
+                <div class="form-group">
+                    <label for="kode">Kode Mata Kuliah:</label>
+                    <input type="text" id="kode" v-model="newStok.kode" required>
+                </div>
+                <div class="form-group">
+                    <label for="judul">Judul:</label>
+                    <input type="text" id="judul" v-model="newStok.judul" required>
+                </div>
+                <div class="form-group">
+                    <label for="kategori">Kategori:</label>
+                    <select id="kategori" v-model="newStok.kategori" required>
+                        <option disabled value="">Pilih Kategori</option>
+                        <option v-for="kat in kategoriList" :value="kat">{{ kat }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="upbjj">UPBJJ:</label>
+                    <select id="upbjj" v-model="newStok.upbjj" required>
+                         <option disabled value="">Pilih UT-Daerah</option>
+                        <option v-for="ut in upbjjList" :value="ut">{{ ut }}</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="lokasiRak">Lokasi Rak:</label>
+                    <input type="text" id="lokasiRak" v-model="newStok.lokasiRak" required>
+                </div>
+                 <div class="form-group">
+                    <label for="harga">Harga:</label>
+                    <input type="number" id="harga" v-model.number="newStok.harga" required>
+                </div>
+                <div class="form-group">
+                    <label for="qty">Jumlah Stok (Qty):</label>
+                    <input type="number" id="qty" v-model.number="newStok.qty" required>
+                </div>
+                 <div class="form-group">
+                    <label for="safety">Safety Stok:</label>
+                    <input type="number" id="safety" v-model.number="newStok.safety" required>
+                </div>
+                <button type="submit">Tambah Stok</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Pustaka Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2"></script>
+    <!-- Data -->
+    <script src="js/dataBahanAjar.js"></script>
+    <!-- Logika Vue -->
+    <script src="js/stok-app.js"></script>
+</body>
+</html>

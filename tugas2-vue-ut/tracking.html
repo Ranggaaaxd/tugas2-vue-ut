@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracking DO - UT</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app" class="container">
+        <nav>
+            <a href="stok.html">Manajemen Stok</a>
+            <a href="tracking.html" class="active">Tracking DO</a>
+        </nav>
+
+        <h1>Tracking Delivery Order (DO)</h1>
+        
+        <!-- Form untuk menambahkan DO baru -->
+        <div class="form-section">
+            <h2>Input Delivery Order Baru</h2>
+            <form @submit.prevent="addDO">
+                <!-- Nomor DO Otomatis (Read-only) -->
+                <div class="form-group">
+                    <label>Nomor DO (Otomatis):</label>
+                    <input type="text" :value="newDoNumber" readonly>
+                </div>
+
+                <!-- NIM (Input Manual) -->
+                 <div class="form-group">
+                    <label for="nim">NIM:</label>
+                    <input type="text" id="nim" v-model.trim="newDO.nim" required>
+                </div>
+
+                <!-- Nama (Input Manual) -->
+                <div class="form-group">
+                    <label for="nama">Nama Mahasiswa:</label>
+                    <input type="text" id="nama" v-model.trim="newDO.nama" required>
+                </div>
+
+                <!-- Pilihan Ekspedisi -->
+                <div class="form-group">
+                    <label for="ekspedisi">Ekspedisi:</label>
+                    <select id="ekspedisi" v-model="newDO.ekspedisi" required>
+                        <option disabled value="">Pilih jenis pengiriman</option>
+                        <option v-for="item in pengirimanList" :value="item.kode">{{ item.nama }}</option>
+                    </select>
+                </div>
+
+                <!-- Pilihan Paket Bahan Ajar -->
+                <div class="form-group">
+                    <label for="paket">Paket Bahan Ajar:</label>
+                    <select id="paket" v-model="newDO.selectedPaketKode" required>
+                         <option disabled value="">Pilih paket</option>
+                        <option v-for="p in paket" :value="p.kode">{{ p.nama }} ({{ p.kode }})</option>
+                    </select>
+                </div>
+
+                <!-- Menampilkan detail paket yang dipilih (muncul setelah memilih) -->
+                <div v-if="selectedPaketDetails" class="paket-detail">
+                    <h4>Detail Isi Paket:</h4>
+                    <ul>
+                        <!-- Menggunakan method untuk mendapatkan judul dari kode MK -->
+                        <li v-for="kodeMK in selectedPaketDetails.isi">{{ getJudulMataKuliah(kodeMK) }}</li>
+                    </ul>
+                </div>
+
+                <!-- Tanggal Kirim (Default hari ini) -->
+                <div class="form-group">
+                    <label for="tanggal">Tanggal Kirim:</label>
+                    <input type="date" id="tanggal" v-model="newDO.tanggalKirim" required>
+                </div>
+
+                <!-- Total Harga (Otomatis dari paket) -->
+                 <div class="form-group">
+                    <label>Total Harga:</label>
+                    <input type="text" :value="totalHarga" readonly>
+                </div>
+                
+                <button type="submit">Tambah Delivery Order</button>
+            </form>
+        </div>
+
+        <!-- Bagian ini bisa Anda kembangkan untuk menampilkan daftar DO yang sudah ada -->
+        <div class="list-section">
+            <h2>Daftar Delivery Order Terdaftar</h2>
+            <ul>
+                <li v-for="(doData, doNumber) in tracking">
+                    <strong>{{ doNumber }}</strong> - {{ doData.nama }} ({{ doData.nim }}) - Status: {{ doData.status }}
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Pustaka Vue.js -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@2"></script>
+    <!-- Data -->
+    <script src="js/dataBahanAjar.js"></script>
+    <!-- Logika Vue -->
+    <script src="js/tracking-app.js"></script>
+</body>
+</html>
